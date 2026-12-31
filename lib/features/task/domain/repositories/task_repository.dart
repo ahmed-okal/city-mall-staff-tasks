@@ -1,10 +1,10 @@
 import '../entities/completion.dart';
 import '../entities/task_assignment.dart';
 
-/// What the app needs from the outside world. How it is done (a REST client, a
-/// local cache, a fake in memory) is the data layer's problem.
+/// What the app needs from the outside world. How it is done (Dio over HTTPS, a
+/// local cache, a fake adapter) is the data layer's problem.
 abstract interface class TaskRepository {
-  Future<TaskAssignment> fetchTask();
+  Future<TaskAssignment> fetchTask(String taskId);
 
   /// Sends one completion. Must be safe to call twice with the same draft.
   Future<SyncOutcome> submitCompletion(CompletionDraft draft);
@@ -20,6 +20,7 @@ abstract interface class TaskRepository {
   /// Demo only: stands in for a manager editing the assignment in Odoo while
   /// this device has no connection.
   Future<TaskAssignment> reassignInOdoo({
+    required String taskId,
     required String toStaffName,
     required String byName,
     required DateTime at,
