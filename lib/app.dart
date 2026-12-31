@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-import 'src/state/task_controller.dart';
-import 'src/ui/task_screen.dart';
+import 'features/task/presentation/pages/task_screen.dart';
+import 'features/task/presentation/state/task_controller.dart';
 
 class CityMallApp extends StatelessWidget {
   const CityMallApp({super.key, required this.controller});
