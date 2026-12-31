@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/palette.dart';
 
-/// One line of the session trail.
+/// One line of the session trail: a tick mark, then what happened.
 class ActivityLine extends StatelessWidget {
   const ActivityLine({super.key, required this.text, required this.isLatest});
 
@@ -11,31 +11,30 @@ class ActivityLine extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final TextTheme theme = Theme.of(context).textTheme;
-
     return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.symmetric(vertical: 7),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           Padding(
-            padding: const EdgeInsets.only(top: 5),
+            padding: const EdgeInsets.only(top: 6),
             child: Container(
               width: 5,
               height: 5,
               decoration: BoxDecoration(
-                color: isLatest ? Palette.accent : Palette.border,
+                color: isLatest ? Signal.accent : InkRamp.hairline,
                 shape: BoxShape.circle,
               ),
             ),
           ),
-          const SizedBox(width: 10),
+          const SizedBox(width: 12),
           Expanded(
             child: Text(
               text,
-              style: theme.bodySmall?.copyWith(
-                color: isLatest ? Palette.ink : Palette.inkMuted,
-                height: 1.4,
+              style: Type.small.copyWith(
+                color: isLatest ? InkRamp.base : InkRamp.muted,
+                fontSize: 12.5,
+                height: 1.45,
               ),
             ),
           ),
