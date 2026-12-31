@@ -28,9 +28,9 @@ Roles are additive, not exclusive: a manager also gets the staff screens, becaus
 managers cover shifts. The claim decides what is shown; the server decides what is
 allowed.
 
-**State management in the demo.** One `ChangeNotifier` (`TaskController`) in the
-presentation layer, holding an explicit state machine, with the UI as a pure function
-of that state. It calls three use cases in the domain layer, which talk to a
+**State management in the demo.** One Cubit (`TaskCubit`) in the presentation layer,
+emitting an explicit state machine (idle, queued, syncing, synced, conflict), with the
+UI as a pure function of that state. It calls three use cases in the domain layer, which talk to a
 repository the data layer implements:
 
 ```
@@ -38,16 +38,17 @@ idle ──markDone (offline)──▶ queued ──goOnline──▶ syncing �
                                                         └──▶ conflict ──▶ idle (resolved)
 ```
 
-Data flows one way: widget → controller method → use case → repository → outcome →
+Data flows one way: widget → Cubit method → use case → repository → outcome →
 state → rebuild. Nothing in the widget layer decides anything, and the domain layer has no Flutter
 import at all, so the widget test drives the real object graph and the conflict test
 is four taps and no mocks.
 
-**One trade-off I would name in the interview.** The hand-rolled controller is about
-150 lines and easy to explain, but it does not scale to a queue of many tasks, retries
-in the background, or two screens reading the same data. At that point I would move the
+**One trade-off I would name in the interview.** A Cubit keeps the state machine in one
+place and gives free tooling (BlocObserver, `bloc_test`, time-travel debugging), but it
+is still one in-memory holder: it does not scale on its own to a queue of many tasks,
+retries in the background, or two screens reading the same data. At that point I would move the
 same state machine behind a store with a persisted outbox (Drift or Isar) and inject
-it, keeping the controller's API. I chose clarity over infrastructure for this
+it, keeping the Cubit API. I chose clarity over infrastructure for this
 assessment, and I would say so rather than pretend the demo is the production shape.
 
 **Wireframes.** The three screenshots in `docs/images/` are the three states of this
