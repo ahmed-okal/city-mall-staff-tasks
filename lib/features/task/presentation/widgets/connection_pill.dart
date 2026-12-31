@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/palette.dart';
 
-/// The connection state in the app bar: a dot and a word, nothing more.
+/// Connection state as a live indicator: a dot and a word, no chrome.
 class ConnectionPill extends StatelessWidget {
   const ConnectionPill({super.key, required this.isOnline});
 
@@ -10,29 +10,31 @@ class ConnectionPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final TextTheme text = Theme.of(context).textTheme;
-    final Color ink = isOnline ? Palette.inkMuted : Palette.waitingInk;
-    final Color dot = isOnline ? Palette.accent : Palette.waitingInk;
+    final Color dot = isOnline ? Signal.accent : Signal.waitingInk;
 
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-      decoration: BoxDecoration(
-        color: isOnline ? Palette.surface : Palette.waitingSurface,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: isOnline ? Palette.border : Palette.waitingSurface),
-      ),
+    return Semantics(
+      label: isOnline ? 'Online' : 'Offline',
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
-          Container(
-            width: 6,
-            height: 6,
-            decoration: BoxDecoration(color: dot, shape: BoxShape.circle),
+          AnimatedContainer(
+            duration: const Duration(milliseconds: 250),
+            width: 7,
+            height: 7,
+            decoration: BoxDecoration(
+              color: dot,
+              shape: BoxShape.circle,
+              boxShadow: isOnline
+                  ? <BoxShadow>[
+                      BoxShadow(color: dot.withValues(alpha: 0.35), blurRadius: 6, spreadRadius: 2),
+                    ]
+                  : null,
+            ),
           ),
-          const SizedBox(width: 6),
+          const SizedBox(width: 7),
           Text(
             isOnline ? 'Online' : 'Offline',
-            style: text.labelMedium?.copyWith(color: ink, fontWeight: FontWeight.w600),
+            style: Type.label.copyWith(color: InkRamp.soft, letterSpacing: 1.1),
           ),
         ],
       ),
