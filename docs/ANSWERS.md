@@ -28,17 +28,20 @@ Roles are additive, not exclusive: a manager also gets the staff screens, becaus
 managers cover shifts. The claim decides what is shown; the server decides what is
 allowed.
 
-**State management in the demo.** One `ChangeNotifier` (`TaskController`) holding an
-explicit state machine, with the UI as a pure function of that state:
+**State management in the demo.** One `ChangeNotifier` (`TaskController`) in the
+presentation layer, holding an explicit state machine, with the UI as a pure function
+of that state. It calls three use cases in the domain layer, which talk to a
+repository the data layer implements:
 
 ```
 idle ──markDone (offline)──▶ queued ──goOnline──▶ syncing ──▶ synced
                                                         └──▶ conflict ──▶ idle (resolved)
 ```
 
-Data flows one way: widget → controller method → `FakeOdooApi` → outcome → state →
-rebuild. Nothing in the widget layer decides anything; the widget test drives the same
-methods a finger does, which is why the conflict test is four taps and no mocks.
+Data flows one way: widget → controller method → use case → repository → outcome →
+state → rebuild. Nothing in the widget layer decides anything, and the domain layer has no Flutter
+import at all, so the widget test drives the real object graph and the conflict test
+is four taps and no mocks.
 
 **One trade-off I would name in the interview.** The hand-rolled controller is about
 150 lines and easy to explain, but it does not scale to a queue of many tasks, retries
