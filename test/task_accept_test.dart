@@ -1,6 +1,6 @@
 import 'package:city_mall_tasks/app.dart';
 import 'package:city_mall_tasks/features/task/domain/entities/task_assignment.dart';
-import 'package:city_mall_tasks/features/task/presentation/state/task_controller.dart';
+import 'package:city_mall_tasks/features/task/presentation/state/task_state.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -17,7 +17,7 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
 
-    await tester.pumpWidget(CityMallApp(controller: harness.controller));
+    await tester.pumpWidget(CityMallApp(cubit: harness.cubit));
 
     await tester.tap(find.byKey(const ValueKey('mark-done')));
     await tester.pumpAndSettle();
@@ -26,14 +26,14 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('connection-switch')));
     await tester.pumpAndSettle();
 
-    expect(harness.controller.phase, SyncPhase.synced);
+    expect(harness.cubit.state.phase, SyncPhase.synced);
     expect(find.byKey(const ValueKey('banner-synced')), findsOneWidget);
     expect(find.byKey(const ValueKey('banner-conflict')), findsNothing);
     expect(find.textContaining('Accepted by Odoo'), findsOneWidget);
 
-    expect(harness.api.task.status, TaskStatus.completed);
-    expect(harness.api.task.revision, 4);
-    expect(harness.api.notes, isEmpty);
-    expect(harness.controller.pending, isNull);
+    expect(harness.adapter.task.status, TaskStatus.completed);
+    expect(harness.adapter.task.revision, 4);
+    expect(harness.adapter.notes, isEmpty);
+    expect(harness.cubit.state.pending, isNull);
   });
 }
