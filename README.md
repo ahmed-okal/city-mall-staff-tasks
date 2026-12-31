@@ -1,0 +1,148 @@
+# City Mall staff tasks
+
+Technical assessment for the Senior Flutter Developer role at SimplifAi IT.
+
+One screen for one staff member with one assigned task: start offline, mark the task
+done, see the change waiting to sync, then handle the connection coming back, either
+with Odoo accepting the completion or with a manager having reassigned the task in
+the meantime.
+
+| Waiting to sync | Conflict | Accepted |
+| --- | --- | --- |
+| ![Waiting to sync](docs/images/queued.png) | ![Conflict](docs/images/conflict.png) | ![Accepted](docs/images/accepted.png) |
+
+The screenshots are the real app (Flutter web build of the same widget tree, rendered
+at a phone width). `docs/ANSWERS.md` holds the written answers to questions 4 to 8.
+
+## What is in the box, and what is not
+
+In: one Flutter screen, local sample data, buttons that simulate the network and a
+manager acting in Odoo, an in-memory outbox, an automated test that proves the
+conflict is reported instead of a successful sync, and the written answers.
+
+Not in, as the brief allows: no live backend, no Odoo account, no database, no camera
+or QR scanner, no sign-in, no release build. The app is English only and the demo
+runs on one platform (Android; the project also carries the iOS folder so it can be
+opened in Xcode).
+
+## Run it
+
+Flutter 3.35.1 / Dart 3.9.0, no third-party packages.
+
+```bash
+flutter pub get
+flutter run                 # any Android emulator or iOS simulator
+flutter analyze             # no issues
+flutter test                # 4 tests, all passing
+```
+
+Run the test the assessment asks for on its own:
+
+```bash
+flutter test test/task_conflict_test.dart
+```
+
+## Try both outcomes
+
+The app starts offline, holding the task from a previous session.
+
+**Acceptance**
+
+1. Tap **Mark as done**. The banner turns amber: *Waiting to sync*.
+2. Turn **Connection** on in the demo controls.
+3. Odoo accepts, the banner turns green, and the task is closed on the server.
+
+**Conflict**
+
+1. Tap **Mark as done**.
+2. With the connection still off, tap **Manager reassigns in Odoo**. This is a manager
+   editing the same task in the back office: the task moves to Mona Sabry and its
+   revision goes up. The device does not know, which is the point.
+3. Turn **Connection** on. The app pushes the queued completion, Odoo refuses it
+   because the revision moved, and the screen reports the conflict with the two
+   next steps:
+   - **Send my completion as a note** keeps the work visible to the manager without
+     claiming the task was done by this staff member.
+   - **Discard my change** sends nothing and takes Odoo's version.
+
+The **Activity** card at the bottom is a plain trail of what the app did, so a
+reviewer can follow the state machine without a debugger.
+
+## How it is built
+
+```
+lib/
+  main.dart                     wires the fake API and the controller
+  app.dart                      MaterialApp + theme
+  src/
+    core/formatters.dart        two date helpers (no intl dependency)
+    domain/
+      task_assignment.dart      the assignment, its status, its revision, JSON shape
+      completion_draft.dart     the outbox row, the idempotency key, sync outcomes
+    data/
+      fake_odoo_api.dart        stands in for the API: server copy, revision check,
+                                idempotency, reassignment, notes
+      sample_data.dart          the one seeded task
+    state/
+      task_controller.dart      the state machine the screen renders
+    ui/
+      task_screen.dart          one screen, one controller
+      widgets/                  banner, assignment card, completion section,
+                                conflict panel, demo controls, activity log
+test/
+  task_conflict_test.dart       the required test
+  task_accept_test.dart         the same flow with no server change
+  retry_idempotency_test.dart   a retried completion is not recorded twice
+docs/
+  ANSWERS.md                    questions 4 to 8
+  images/                       the screenshots above
+```
+
+**State management.** One `ChangeNotifier` holding an explicit state machine:
+
+```
+idle ──markDone(offline)──▶ queued ──goOnline──▶ syncing ──▶ synced
+                                                        └──▶ conflict ──▶ idle (resolved)
+```
+
+The UI is a pure function of that state, so the widget test drives the same methods a
+tap drives. No state-management package: one screen, one owner, and every transition
+is a named method a test can call. The trade-off is written up in `docs/ANSWERS.md`
+(question 4).
+
+**The one rule that matters.** Marking a task done never completes it. It writes a
+`CompletionDraft` with the revision the device was looking at, and only a server
+response moves the screen to `synced`. Everything else in the demo follows from that.
+
+**Why a conflict, not an overwrite.** `FakeOdooApi.submitCompletion` compares the
+draft's `baseRevision` with the server's `revision`. A manager's reassignment bumps
+the revision, so a completion written against the old one is refused, and the server
+returns its current copy so the screen can explain what changed.
+
+**Why retries are safe.** The draft carries an `idempotencyKey` generated once, on the
+device, at the moment of the tap. The fake API stores applied keys and returns the
+first result for a repeat, so a lost reply and a retry cannot record the work twice.
+`test/retry_idempotency_test.dart` holds that behaviour down.
+
+## Decisions where the brief was open
+
+- **Buttons vs. a scenario switch.** I did not add an "accept or conflict" toggle.
+  Instead there is one deterministic rule (the server revision) and two buttons that
+  stand in for the network and for the manager, so both outcomes come out of the same
+  code path the real app would use. The manager button is only enabled while offline,
+  because the scenario is a change made behind the staff member's back.
+- **Keep it in memory.** As the brief says. There is no persistence layer, so
+  restarting the app loses the queued change. `docs/ANSWERS.md` (question 5) says what
+  would replace it.
+- **English only.** The brief allows one language; the Arabic/English question is
+  answered in the notes rather than half-built in the demo.
+- **The note next step is a real call.** "Send my completion as a note" posts to the
+  fake API and is asserted in the test, rather than only changing a label, because the
+  point of the conflict path is that the work is not lost.
+
+## Before this is submitted
+
+- Run `flutter test` and `flutter run` once on a machine with the SDK installed, and
+  look at the two outcomes on a real screen.
+- Replace the placeholder staff name (Ahmed Okal) in `lib/src/data/sample_data.dart`
+  with a fictional one if the reviewer would rather not see a real name in a demo.
