@@ -19,44 +19,43 @@ class CityMallApp extends StatelessWidget {
     );
   }
 
-  /// Calm by default: one neutral background, white panels, a single accent,
-  /// and a type scale with enough contrast between a heading and a footnote.
+  /// Warm paper, near-black ink, one signal colour. The type scale and the
+  /// spacing are defined once in core/palette.dart so every surface agrees.
   ThemeData _theme() {
     final ColorScheme scheme = ColorScheme.fromSeed(
-      seedColor: Palette.accent,
-      surface: Palette.surface,
+      seedColor: Signal.accent,
+      surface: Paper.raised,
+      brightness: Brightness.light,
     );
 
     return ThemeData(
       useMaterial3: true,
       colorScheme: scheme,
-      scaffoldBackgroundColor: Palette.background,
+      scaffoldBackgroundColor: Paper.canvas,
       splashFactory: InkSparkle.splashFactory,
       appBarTheme: const AppBarTheme(
-        backgroundColor: Palette.background,
+        backgroundColor: Paper.canvas,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         scrolledUnderElevation: 0,
         centerTitle: false,
-        titleSpacing: 20,
+        titleSpacing: 22,
         titleTextStyle: TextStyle(
-          fontSize: 18,
-          fontWeight: FontWeight.w600,
-          color: Palette.ink,
+          fontSize: 17,
+          fontWeight: FontWeight.w700,
           letterSpacing: -0.2,
+          color: InkRamp.base,
         ),
       ),
       textTheme: const TextTheme(
-        headlineSmall: TextStyle(fontSize: 22, letterSpacing: -0.3),
-        titleSmall: TextStyle(fontSize: 14),
-        bodyMedium: TextStyle(fontSize: 14),
-        bodySmall: TextStyle(fontSize: 12.5),
-        labelSmall: TextStyle(fontSize: 11),
-        labelMedium: TextStyle(fontSize: 12),
-      ).apply(
-        bodyColor: Palette.ink,
-        displayColor: Palette.ink,
-      ),
+        displayLarge: Type.display,
+        headlineSmall: Type.headline,
+        titleMedium: Type.title,
+        bodyMedium: Type.body,
+        bodySmall: Type.small,
+        labelSmall: Type.label,
+      ).apply(bodyColor: InkRamp.soft, displayColor: InkRamp.base),
+      dividerTheme: const DividerThemeData(color: InkRamp.hairline, thickness: 1, space: 1),
     );
   }
 }
