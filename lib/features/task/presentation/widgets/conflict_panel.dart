@@ -1,16 +1,17 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/formatters.dart';
+import '../../../../core/palette.dart';
 import '../../domain/entities/completion.dart';
 import '../../domain/entities/task_assignment.dart';
 import '../state/task_cubit.dart';
 import '../state/task_state.dart';
 import 'conflict_fact.dart';
-import '../../../../core/palette.dart';
-import 'section_card.dart';
 
-/// Shown when Odoo refused the completion. Says what changed on the server, how
-/// far apart the two versions are, and gives two ways forward.
+/// The showpiece. When Odoo refuses the completion, the screen inverts: dark
+/// paper, warm text, the two versions set against each other like a ledger, and
+/// two clear ways forward. This is the moment a staff member is most likely to
+/// feel lost, so it gets the most design attention, not the least.
 class ConflictPanel extends StatelessWidget {
   const ConflictPanel({super.key, required this.cubit, required this.state});
 
@@ -19,7 +20,6 @@ class ConflictPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final TextTheme text = Theme.of(context).textTheme;
     final TaskAssignment? server = state.conflictTask;
     if (server == null) {
       return const SizedBox.shrink();
@@ -30,79 +30,110 @@ class ConflictPanel extends StatelessWidget {
     final String at = server.reassignedAt == null
         ? ''
         : ' at ${formatClockTime(server.reassignedAt!)}';
+    final int baseRevision = state.pending?.baseRevision ?? server.revision - 1;
 
-    final String explanation = switch (state.conflictReason) {
-      ConflictReason.reassigned => '$by reassigned this task to $to$at, while your '
-          'completion was waiting on this device. Odoo kept the reassignment and did '
-          'not record your completion.',
-      ConflictReason.alreadyCompleted => 'This task was completed on another device '
-          'before your change reached Odoo, so Odoo kept the first completion.',
-      ConflictReason.staleRevision => 'The task changed in Odoo after you marked it '
-          'done. Odoo is on revision ${server.revision}; your change was based on an '
-          'older one.',
+    final String story = switch (state.conflictReason) {
+      ConflictReason.reassigned =>
+        '$by moved this task to $to$at, while your completion was waiting here. '
+            'Odoo kept the move.',
+      ConflictReason.alreadyCompleted =>
+        'Someone completed this task on another device first. Odoo kept theirs.',
+      ConflictReason.staleRevision =>
+        'The task changed in Odoo after you marked it done. Odoo kept its version.',
       null => 'Odoo refused the completion.',
     };
 
-    return SectionCard(
-      color: Palette.conflictSurface,
-      borderColor: Palette.conflictSurface,
+    return Container(
+      padding: const EdgeInsets.fromLTRB(22, 22, 22, 20),
+      decoration: BoxDecoration(
+        color: Signal.night,
+        borderRadius: BorderRadius.circular(Metrics.panel),
+        boxShadow: const <BoxShadow>[
+          BoxShadow(color: Color(0x33000000), blurRadius: 30, offset: Offset(0, 12)),
+        ],
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          Text(
-            'What happened',
-            style: text.titleSmall?.copyWith(
-              color: Palette.conflictInk,
-              fontWeight: FontWeight.w600,
-            ),
+          Row(
+            children: <Widget>[
+              Container(
+                width: 34,
+                height: 34,
+                decoration: BoxDecoration(
+                  color: Signal.accent.withValues(alpha: 0.18),
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(Icons.call_split_rounded, size: 18, color: Signal.accent),
+              ),
+              const SizedBox(width: 12),
+              Text(
+                'CONFLICT',
+                style: Type.label.copyWith(color: Signal.accent, letterSpacing: 1.8),
+              ),
+            ],
           ),
-          const SizedBox(height: Gaps.sm),
+          const SizedBox(height: 16),
           Text(
-            explanation,
-            style: text.bodyMedium?.copyWith(color: Palette.conflictInk, height: 1.45),
+            'This task moved.',
+            style: Type.display.copyWith(color: Signal.onNight, fontSize: 26),
           ),
-          const SizedBox(height: Gaps.lg),
-          ConflictFact(
-            label: 'Odoo now',
-            value: '${server.status.label} to $to · revision ${server.revision}',
+          const SizedBox(height: 8),
+          Text(
+            story,
+            style: Type.body.copyWith(color: Signal.onNightMuted, fontSize: 13.5, height: 1.5),
           ),
           const SizedBox(height: 6),
+          Divider(height: 26, color: Signal.onNight.withValues(alpha: 0.12)),
           ConflictFact(
-            label: 'Your change',
-            value: 'based on revision ${state.pending?.baseRevision ?? server.revision - 1}',
+            label: 'Odoo now',
+            value: '${server.status.label} to $to\nRevision ${server.revision}',
+            emphasised: true,
           ),
-          const SizedBox(height: Gaps.lg),
-          FilledButton(
-            key: const ValueKey('conflict-keep-note'),
-            onPressed: state.isBusy ? null : () => cubit.keepWorkAsNote(),
-            style: FilledButton.styleFrom(
-              backgroundColor: Palette.conflictInk,
-              minimumSize: const Size.fromHeight(48),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
+          Divider(height: 1, color: Signal.onNight.withValues(alpha: 0.12)),
+          ConflictFact(
+            label: 'Your device',
+            value: 'Completed ${formatClockTime(state.pending?.completedAt ?? server.reassignedAt ?? DateTime.now())}\n'
+                'Revision $baseRevision',
+          ),
+          const SizedBox(height: 18),
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton(
+              key: const ValueKey('conflict-keep-note'),
+              onPressed: state.isBusy ? null : () => cubit.keepWorkAsNote(),
+              style: FilledButton.styleFrom(
+                backgroundColor: Signal.accent,
+                foregroundColor: Signal.onAccent,
+                disabledBackgroundColor: Signal.accent.withValues(alpha: 0.4),
+                minimumSize: const Size.fromHeight(54),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(Metrics.control),
+                ),
+                textStyle: Type.title.copyWith(fontSize: 15, fontWeight: FontWeight.w700),
               ),
-              textStyle: text.titleSmall?.copyWith(fontWeight: FontWeight.w600),
+              child: const Text('Send my completion as a note'),
             ),
-            child: const Text('Send my completion as a note'),
           ),
-          const SizedBox(height: Gaps.sm),
-          TextButton(
-            key: const ValueKey('conflict-discard'),
-            onPressed: state.isBusy ? null : cubit.discardLocalChange,
-            style: TextButton.styleFrom(
-              foregroundColor: Palette.conflictInk,
-              minimumSize: const Size.fromHeight(44),
+          const SizedBox(height: 6),
+          SizedBox(
+            width: double.infinity,
+            child: TextButton(
+              key: const ValueKey('conflict-discard'),
+              onPressed: state.isBusy ? null : cubit.discardLocalChange,
+              style: TextButton.styleFrom(
+                foregroundColor: Signal.onNight,
+                minimumSize: const Size.fromHeight(48),
+                textStyle: Type.title.copyWith(fontSize: 14, fontWeight: FontWeight.w600),
+              ),
+              child: const Text('Discard my change'),
             ),
-            child: const Text('Discard my change'),
           ),
-          const SizedBox(height: Gaps.xs),
+          const SizedBox(height: 8),
           Text(
-            'A note keeps the work visible to the manager without claiming the task '
-            'was done by you. Discarding sends nothing.',
-            style: text.bodySmall?.copyWith(
-              color: Palette.conflictInk.withValues(alpha: 0.85),
-              height: 1.45,
-            ),
+            'A note shows the manager the work without claiming the task. '
+            'Discarding sends nothing.',
+            style: Type.small.copyWith(color: Signal.onNightMuted.withValues(alpha: 0.9), fontSize: 12),
           ),
         ],
       ),
