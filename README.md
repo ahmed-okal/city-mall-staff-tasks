@@ -78,6 +78,7 @@ lib/
     clock.dart                  injected "now"
     formatters.dart             two date helpers (no intl dependency)
     id_generator.dart           idempotency keys, made on the device
+    palette.dart                colours, spacing and radii the screen is built from
   features/
     task/
       domain/                   plain Dart: no Flutter import, no JSON
@@ -114,8 +115,24 @@ lib/
           task_state.dart       one immutable state object per screen state
         pages/
           task_screen.dart      one screen, one Cubit
-        widgets/                banner, assignment card, completion section,
-                                conflict panel, demo controls, activity log
+        widgets/                one file per widget:
+          connection_pill.dart      the online/offline pill in the app bar
+          status_banner.dart        picks the state strip for the current phase
+          status_message.dart       the strip itself: icon, title, one sentence
+          assignment_card.dart      the task: shop, title, place, due, instructions
+          detail_row.dart           one labelled fact with a small icon
+          status_chip.dart          the task's own status label
+          completion_section.dart   picks the one thing to act on, from the state
+          mark_done_card.dart       the single primary action
+          pending_card.dart         the queued change and its retry reference
+          synced_card.dart          the accepted result
+          reassigned_card.dart      the task belongs to someone else now
+          conflict_panel.dart       what changed, and the two next steps
+          conflict_fact.dart        one line of the server/device comparison
+          demo_controls.dart        the network and manager stand-ins
+          activity_log.dart         the session trail
+          activity_line.dart        one line of that trail
+          section_card.dart         the panel every block sits in
 test/
   support/task_harness.dart     wires the feature like main.dart, with a fixed clock and
                                 the in-memory adapter, so tests never touch the network
@@ -149,6 +166,15 @@ The UI is a pure function of that state (`BlocBuilder<TaskCubit, TaskState>`), s
 widget test drives the same methods a tap drives, and `cubit.state` is what the test
 asserts on. `TaskState` is immutable with a `copyWith` that can clear nullable fields,
 so a conflict can be raised and then resolved without losing the rest of the screen.
+
+**The design.** Calm on purpose, because this is a work tool used one-handed in a
+basement car park. One neutral background and white panels with hairline borders, one
+accent colour for the action, and a colour that means one thing (amber waiting, green
+done, red refused). The state always sits in the same strip at the top of the screen, so
+a glance answers "where is my change"; below it the task is static, and below that there
+is exactly one primary action per state: mark done, or send the note, or nothing. The
+demo scaffolding is visually quieter than the task, and each state is one small widget
+rather than a pile of conditionals inside a big one.
 
 **Data layer over Dio.** The app builds a real `Dio` client with a base URL, JSON
 content type and timeouts, and `OdooRemoteDataSource` makes the calls (`GET
