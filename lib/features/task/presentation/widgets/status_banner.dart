@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 
-import '../state/task_state.dart';
 import '../../../../core/palette.dart';
+import '../state/task_state.dart';
 import 'status_message.dart';
 
-/// The one line that tells the staff member where their change stands.
+/// Picks the header for the current phase. The header is the same shape in
+/// every state; only the tone, the glyph and two lines of copy change, which is
+/// what makes the state legible at a glance.
 class StatusBanner extends StatelessWidget {
   const StatusBanner({super.key, required this.state});
 
@@ -12,63 +14,84 @@ class StatusBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 280),
+      switchInCurve: Curves.easeOutCubic,
+      switchOutCurve: Curves.easeInCubic,
+      transitionBuilder: (Widget child, Animation<double> animation) {
+        return FadeTransition(
+          opacity: animation,
+          child: SlideTransition(
+            position: Tween<Offset>(
+              begin: const Offset(0, -0.06),
+              end: Offset.zero,
+            ).animate(animation),
+            child: child,
+          ),
+        );
+      },
+      child: _header(),
+    );
+  }
+
+  Widget _header() {
     return switch (state.phase) {
       SyncPhase.conflict => const StatusMessage(
           key: ValueKey('banner-conflict'),
-          icon: Icons.error_outline,
-          title: 'Conflict: your completion was not applied',
-          message: 'Your change is still on this device, so nothing is lost.',
-          surface: Palette.conflictSurface,
-          ink: Palette.conflictInk,
+          icon: Icons.call_split_rounded,
+          label: 'Conflict',
+          message: 'Your completion was not applied. Nothing is lost.',
+          surface: Signal.alertSurface,
+          ink: Signal.alertInk,
         ),
       SyncPhase.syncing => const StatusMessage(
           key: ValueKey('banner-syncing'),
-          icon: Icons.cloud_upload_outlined,
-          title: 'Sending your completion to Odoo',
-          message: 'Keep the app open for a moment.',
-          surface: QuietTone.surface,
-          ink: Palette.ink,
+          icon: Icons.sync_rounded,
+          label: 'Sending',
+          message: 'Talking to Odoo.',
+          surface: Paper.sunken,
+          ink: InkRamp.base,
           showProgress: true,
         ),
       SyncPhase.synced => const StatusMessage(
           key: ValueKey('banner-synced'),
-          icon: Icons.check_circle_outline,
-          title: 'Synced',
-          message: 'Odoo accepted your completion. The task is closed on the server.',
-          surface: Palette.doneSurface,
-          ink: Palette.doneInk,
+          icon: Icons.check_rounded,
+          label: 'Synced',
+          message: 'Odoo has your completion.',
+          surface: Signal.doneSurface,
+          ink: Signal.doneInk,
         ),
       SyncPhase.queued => const StatusMessage(
           key: ValueKey('banner-queued'),
-          icon: Icons.schedule_outlined,
-          title: 'Waiting to sync',
-          message: 'Saved on this device. It will be sent when the connection is back.',
-          surface: Palette.waitingSurface,
-          ink: Palette.waitingInk,
+          icon: Icons.cloud_off_rounded,
+          label: 'Waiting to sync',
+          message: 'Saved here. It goes out when the signal returns.',
+          surface: Signal.waitingSurface,
+          ink: Signal.waitingInk,
         ),
       SyncPhase.idle => state.resolutionNotice != null
           ? StatusMessage(
               key: const ValueKey('banner-resolved'),
-              icon: Icons.info_outline,
-              title: 'Resolved',
+              icon: Icons.done_all_rounded,
+              label: 'Resolved',
               message: state.resolutionNotice!,
               surface: QuietTone.surface,
-              ink: Palette.ink,
+              ink: QuietTone.ink,
             )
           : state.isOnline
               ? const StatusMessage(
                   key: ValueKey('banner-online'),
-                  icon: Icons.wifi,
-                  title: 'Online',
-                  message: 'Changes go to Odoo straight away.',
+                  icon: Icons.bolt_rounded,
+                  label: 'Online',
+                  message: 'Changes go straight to Odoo.',
                   surface: QuietTone.surface,
                   ink: QuietTone.ink,
                 )
               : const StatusMessage(
                   key: ValueKey('banner-offline'),
-                  icon: Icons.wifi_off,
-                  title: 'Offline',
-                  message: 'No connection. You can still complete the task.',
+                  icon: Icons.wifi_off_rounded,
+                  label: 'Offline',
+                  message: 'You can still complete the task.',
                   surface: QuietTone.surface,
                   ink: QuietTone.ink,
                 ),
