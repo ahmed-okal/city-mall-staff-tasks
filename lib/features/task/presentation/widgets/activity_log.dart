@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-import 'activity_line.dart';
 import '../../../../core/palette.dart';
+import 'activity_line.dart';
 import 'section_card.dart';
 
 /// A short trail of what the app did, so a reviewer can follow the state
@@ -13,24 +13,19 @@ class ActivityLog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final TextTheme text = Theme.of(context).textTheme;
     final List<String> lines = activity.reversed.take(5).toList();
 
     return SectionCard(
+      padding: const EdgeInsets.fromLTRB(18, 16, 18, 10),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          Text(
-            'ACTIVITY',
-            style: text.labelSmall?.copyWith(
-              color: Palette.inkMuted,
-              letterSpacing: 1.1,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-          const SizedBox(height: 10),
-          for (int i = 0; i < lines.length; i++)
+          Text('SESSION', style: Type.label),
+          const SizedBox(height: 6),
+          for (int i = 0; i < lines.length; i++) ...<Widget>[
+            if (i > 0) Divider(height: 1, color: InkRamp.hairline),
             ActivityLine(text: lines[i], isLatest: i == 0),
+          ],
         ],
       ),
     );
