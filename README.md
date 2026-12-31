@@ -72,24 +72,45 @@ reviewer can follow the state machine without a debugger.
 
 ```
 lib/
-  main.dart                     wires the fake API and the controller
+  main.dart                     composition root: fake API, repository, use cases, controller
   app.dart                      MaterialApp + theme
-  src/
-    core/formatters.dart        two date helpers (no intl dependency)
-    domain/
-      task_assignment.dart      the assignment, its status, its revision, JSON shape
-      completion_draft.dart     the outbox row, the idempotency key, sync outcomes
-    data/
-      fake_odoo_api.dart        stands in for the API: server copy, revision check,
+  core/
+    clock.dart                  injected "now"
+    formatters.dart             two date helpers (no intl dependency)
+    id_generator.dart           idempotency keys, made on the device
+  features/
+    task/
+      domain/                   plain Dart: no Flutter import, no JSON
+        entities/
+          task_assignment.dart  the assignment, its status, its revision
+          completion.dart       the completion draft, conflict reasons, sync outcomes
+        repositories/
+          task_repository.dart  what the app needs from the outside world
+        usecases/
+          complete_task.dart    mark done -> a draft that is safe to retry
+          sync_completion.dart  push a draft -> an outcome
+          keep_completion_as_note.dart
+                                after a conflict, keep the work visible
+      data/
+        models/
+          task_assignment_model.dart
+                                the wire shape (JSON lives here, not in domain)
+        datasources/
+          fake_odoo_api.dart    stands in for the API: server copy, revision check,
                                 idempotency, reassignment, notes
-      sample_data.dart          the one seeded task
-    state/
-      task_controller.dart      the state machine the screen renders
-    ui/
-      task_screen.dart          one screen, one controller
-      widgets/                  banner, assignment card, completion section,
+          sample_task.dart      the one seeded task
+        repositories/
+          task_repository_impl.dart
+                                binds the domain contract to the fake API
+      presentation/
+        state/
+          task_controller.dart  the state machine the screen renders
+        pages/
+          task_screen.dart      one screen, one controller
+        widgets/                banner, assignment card, completion section,
                                 conflict panel, demo controls, activity log
 test/
+  support/task_harness.dart     wires the feature like main.dart, with a fixed clock
   task_conflict_test.dart       the required test
   task_accept_test.dart         the same flow with no server change
   retry_idempotency_test.dart   a retried completion is not recorded twice
@@ -98,7 +119,17 @@ docs/
   images/                       the screenshots above
 ```
 
-**State management.** One `ChangeNotifier` holding an explicit state machine:
+**Layers, and what each one may know.** `domain` is plain Dart: the entities, the
+repository contract and three use cases, with no `package:flutter` import and no JSON.
+`data` implements that contract against the fake API and owns the wire model.
+`presentation` holds the controller and the widgets and depends on the domain only.
+`main.dart` is the composition root, the one place that picks an implementation, and
+`test/support/task_harness.dart` reuses the same wiring. Pointing the app at a real
+backend means writing one class that implements `TaskRepository`; nothing above it
+changes.
+
+**State management.** One `ChangeNotifier` in `features/task/presentation/state/`
+holding an explicit state machine:
 
 ```
 idle ──markDone(offline)──▶ queued ──goOnline──▶ syncing ──▶ synced
