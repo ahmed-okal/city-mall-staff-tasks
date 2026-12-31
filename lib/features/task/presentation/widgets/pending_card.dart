@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/formatters.dart';
-import '../../domain/entities/completion.dart';
 import '../../../../core/palette.dart';
+import '../../domain/entities/completion.dart';
 import 'section_card.dart';
 
-/// The change that is held on the device: when it was made, which revision it
-/// was based on, and why a retry cannot duplicate it.
+/// The change held on the device, shown like a receipt: the time in numerals,
+/// the revision it was based on, and the reference that makes a retry safe.
 class PendingCard extends StatelessWidget {
   const PendingCard({super.key, required this.pending, required this.sending});
 
@@ -15,54 +15,64 @@ class PendingCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final TextTheme text = Theme.of(context).textTheme;
-    final String reference = pending.idempotencyKey.length > 14
-        ? pending.idempotencyKey.substring(0, 14)
+    final String reference = pending.idempotencyKey.length > 16
+        ? pending.idempotencyKey.substring(0, 16)
         : pending.idempotencyKey;
 
     return SectionCard(
-      color: Palette.waitingSurface,
-      borderColor: Palette.waitingSurface,
+      color: Signal.waitingSurface,
+      borderColor: Signal.waitingSurface,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           Row(
             children: <Widget>[
               Icon(
-                sending ? Icons.cloud_upload_outlined : Icons.schedule_outlined,
-                size: 17,
-                color: Palette.waitingInk,
+                sending ? Icons.sync_rounded : Icons.inventory_2_outlined,
+                size: 15,
+                color: Signal.waitingInk,
               ),
               const SizedBox(width: 8),
               Text(
-                sending ? 'Sending…' : 'Not sent yet',
-                style: text.titleSmall?.copyWith(
-                  color: Palette.waitingInk,
-                  fontWeight: FontWeight.w600,
+                sending ? 'SENDING' : 'ON THIS DEVICE',
+                style: Type.label.copyWith(color: Signal.waitingInk.withValues(alpha: 0.8)),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Text(
+            formatClockTime(pending.completedAt),
+            style: Type.display.copyWith(
+              fontSize: 34,
+              color: Signal.waitingInk,
+              fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            'Marked done at ${formatClockTime(pending.completedAt)} on this device.',
+            style: Type.body.copyWith(color: Signal.waitingInk, fontSize: 13.5),
+          ),
+          const SizedBox(height: 14),
+          Divider(height: 1, color: Signal.waitingInk.withValues(alpha: 0.18)),
+          const SizedBox(height: 12),
+          Row(
+            children: <Widget>[
+              Text('REV ${pending.baseRevision}', style: Type.label.copyWith(color: Signal.waitingInk)),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  reference,
+                  style: Type.reference.copyWith(color: Signal.waitingInk.withValues(alpha: 0.85)),
+                  overflow: TextOverflow.ellipsis,
                 ),
               ),
             ],
           ),
-          const SizedBox(height: Gaps.sm),
+          const SizedBox(height: 10),
           Text(
-            'Marked done at ${formatClockTime(pending.completedAt)} on this device.',
-            style: text.bodyMedium?.copyWith(color: Palette.waitingInk, height: 1.4),
-          ),
-          const SizedBox(height: Gaps.xs),
-          Text(
-            'Revision ${pending.baseRevision} · ref $reference',
-            style: text.labelSmall?.copyWith(
-              color: Palette.waitingInk.withValues(alpha: 0.8),
-            ),
-          ),
-          const SizedBox(height: Gaps.sm),
-          Text(
-            'If the connection drops mid-send, the app retries with the same reference, '
-            'so Odoo cannot record the work twice.',
-            style: text.bodySmall?.copyWith(
-              color: Palette.waitingInk.withValues(alpha: 0.85),
-              height: 1.45,
-            ),
+            'A retry reuses this reference, so Odoo cannot record the work twice.',
+            style: Type.small.copyWith(color: Signal.waitingInk.withValues(alpha: 0.9), fontSize: 12),
           ),
         ],
       ),
