@@ -1,6 +1,6 @@
 import 'package:city_mall_tasks/app.dart';
 import 'package:city_mall_tasks/features/task/domain/entities/task_assignment.dart';
-import 'package:city_mall_tasks/features/task/presentation/state/task_controller.dart';
+import 'package:city_mall_tasks/features/task/presentation/state/task_state.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -20,29 +20,29 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
 
-    await tester.pumpWidget(CityMallApp(controller: harness.controller));
+    await tester.pumpWidget(CityMallApp(cubit: harness.cubit));
 
     // 1. The demo starts with no connection.
-    expect(harness.controller.isOnline, isFalse);
+    expect(harness.cubit.state.isOnline, isFalse);
     expect(find.byKey(const ValueKey('banner-offline')), findsOneWidget);
 
     // 2. The staff member marks the task done while offline.
     await tester.tap(find.byKey(const ValueKey('mark-done')));
     await tester.pumpAndSettle();
 
-    expect(harness.controller.phase, SyncPhase.queued);
+    expect(harness.cubit.state.phase, SyncPhase.queued);
     expect(find.byKey(const ValueKey('banner-queued')), findsOneWidget);
     expect(find.textContaining('Marked done at 10:40'), findsOneWidget);
-    expect(harness.controller.pending, isNotNull);
+    expect(harness.cubit.state.pending, isNotNull);
 
     // 3. A manager reassigns the task in Odoo while the device is still offline.
     await tester.tap(find.byKey(const ValueKey('manager-reassign')));
     await tester.pumpAndSettle();
 
-    expect(harness.api.task.status, TaskStatus.reassigned);
-    expect(harness.api.task.revision, 4);
+    expect(harness.adapter.task.status, TaskStatus.reassigned);
+    expect(harness.adapter.task.revision, 4);
     expect(
-      harness.controller.phase,
+      harness.cubit.state.phase,
       SyncPhase.queued,
       reason: 'The device cannot know about the reassignment while it is offline.',
     );
@@ -52,7 +52,7 @@ void main() {
     await tester.pumpAndSettle();
 
     // 5. The app reports a conflict, and nothing claims the sync succeeded.
-    expect(harness.controller.phase, SyncPhase.conflict);
+    expect(harness.cubit.state.phase, SyncPhase.conflict);
     expect(find.byKey(const ValueKey('banner-conflict')), findsOneWidget);
     expect(find.byKey(const ValueKey('banner-synced')), findsNothing);
     expect(find.byKey(const ValueKey('banner-queued')), findsNothing);
@@ -61,12 +61,12 @@ void main() {
 
     // The server keeps the manager's version: the task is not completed and no
     // note has been sent yet.
-    expect(harness.api.task.status, TaskStatus.reassigned);
-    expect(harness.api.task.completedAt, isNull);
-    expect(harness.api.notes, isEmpty);
+    expect(harness.adapter.task.status, TaskStatus.reassigned);
+    expect(harness.adapter.task.completedAt, isNull);
+    expect(harness.adapter.notes, isEmpty);
 
     // The unsynced change is still on the device, so the staff member can still
     // decide what to do with it.
-    expect(harness.controller.pending, isNotNull);
+    expect(harness.cubit.state.pending, isNotNull);
   });
 }
