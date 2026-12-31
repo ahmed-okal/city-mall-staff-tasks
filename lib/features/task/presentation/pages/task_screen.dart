@@ -23,28 +23,28 @@ class TaskScreen extends StatelessWidget {
       bloc: cubit,
       builder: (BuildContext context, TaskState state) {
         return Scaffold(
-          backgroundColor: Palette.background,
+          backgroundColor: Paper.canvas,
           appBar: AppBar(
             title: const Text('My task'),
             actions: <Widget>[
               Padding(
-                padding: const EdgeInsets.only(right: 20),
+                padding: const EdgeInsets.only(right: 22),
                 child: Center(child: ConnectionPill(isOnline: state.isOnline)),
               ),
             ],
           ),
           body: SafeArea(
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(20, 4, 20, 36),
+              padding: const EdgeInsets.fromLTRB(20, 2, 20, 40),
               children: <Widget>[
                 StatusBanner(state: state),
-                const SizedBox(height: 14),
+                const SizedBox(height: 16),
                 AssignmentCard(task: state.task, now: cubit.now),
-                const SizedBox(height: 14),
+                const SizedBox(height: 16),
                 CompletionSection(cubit: cubit, state: state),
-                const SizedBox(height: 14),
+                const SizedBox(height: 16),
                 DemoControls(cubit: cubit, state: state),
-                const SizedBox(height: 14),
+                const SizedBox(height: 16),
                 ActivityLog(activity: state.activity),
               ],
             ),
