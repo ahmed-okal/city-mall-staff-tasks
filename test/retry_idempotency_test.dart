@@ -1,20 +1,23 @@
-import 'package:city_mall_tasks/src/data/fake_odoo_api.dart';
-import 'package:city_mall_tasks/src/data/sample_data.dart';
-import 'package:city_mall_tasks/src/domain/completion_draft.dart';
-import 'package:city_mall_tasks/src/domain/task_assignment.dart';
+import 'package:city_mall_tasks/features/task/data/datasources/fake_odoo_api.dart';
+import 'package:city_mall_tasks/features/task/data/datasources/sample_task.dart';
+import 'package:city_mall_tasks/features/task/domain/entities/completion.dart';
+import 'package:city_mall_tasks/features/task/domain/entities/task_assignment.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Backs the answer to question 5: a retry after a lost reply must not record
 /// the same completion twice.
 void main() {
+  final DateTime now = DateTime(2026, 12, 31, 10, 40);
+
+  FakeOdooApi newApi() => FakeOdooApi(
+        seedTask: sampleTask(now: now),
+        latency: Duration.zero,
+        clock: () => now,
+      );
+
   test('replaying the same completion returns the first result instead of completing twice',
       () async {
-    final DateTime now = DateTime(2026, 12, 31, 10, 40);
-    final FakeOdooApi api = FakeOdooApi(
-      seedTask: sampleAssignment(now: now),
-      latency: Duration.zero,
-      clock: () => now,
-    );
+    final FakeOdooApi api = newApi();
     final CompletionDraft draft = CompletionDraft(
       idempotencyKey: 'cmp_test_0001',
       taskId: 'TASK-2041',
@@ -35,12 +38,7 @@ void main() {
   });
 
   test('a completion based on an old revision is refused and changes nothing', () async {
-    final DateTime now = DateTime(2026, 12, 31, 10, 40);
-    final FakeOdooApi api = FakeOdooApi(
-      seedTask: sampleAssignment(now: now),
-      latency: Duration.zero,
-      clock: () => now,
-    );
+    final FakeOdooApi api = newApi();
     api.managerReassigns(toStaffName: 'Mona Sabry', byName: 'Hany Fathy', at: now);
 
     final SyncOutcome outcome = await api.submitCompletion(
