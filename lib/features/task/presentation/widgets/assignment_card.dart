@@ -1,14 +1,14 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/formatters.dart';
+import '../../../../core/palette.dart';
 import '../../domain/entities/task_assignment.dart';
 import 'detail_row.dart';
-import '../../../../core/palette.dart';
 import 'section_card.dart';
 import 'status_chip.dart';
 
-/// The assignment itself: what to do, where, by when, and which revision of it
-/// this device is holding.
+/// The assignment itself, and the one panel on the screen that carries
+/// elevation: what to do, where, by when, and which revision this device holds.
 class AssignmentCard extends StatelessWidget {
   const AssignmentCard({super.key, required this.task, required this.now});
 
@@ -17,57 +17,55 @@ class AssignmentCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final TextTheme text = Theme.of(context).textTheme;
-
     return SectionCard(
+      lift: true,
+      padding: const EdgeInsets.fromLTRB(22, 20, 22, 20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           Row(
             children: <Widget>[
-              Expanded(
-                child: Text(
-                  task.shopName.toUpperCase(),
-                  style: text.labelSmall?.copyWith(
-                    color: Palette.inkMuted,
-                    letterSpacing: 1.1,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
+              Expanded(child: Text(task.shopName.toUpperCase(), style: Type.label)),
+              StatusChip(
+                status: switch (task.status) {
+                  TaskStatus.assigned => TaskStatusView.assigned,
+                  TaskStatus.completed => TaskStatusView.completed,
+                  TaskStatus.reassigned => TaskStatusView.reassigned,
+                },
               ),
-              StatusChip(status: task.status),
             ],
           ),
-          const SizedBox(height: Gaps.md),
-          Text(
-            task.title,
-            style: text.headlineSmall?.copyWith(
-              color: Palette.ink,
-              fontWeight: FontWeight.w600,
-              height: 1.25,
-            ),
+          const SizedBox(height: 12),
+          Text(task.title, style: Type.display),
+          const SizedBox(height: 20),
+          DetailRow(
+            icon: Icons.place_outlined,
+            label: 'Where',
+            value: task.locationLabel,
           ),
-          const SizedBox(height: Gaps.lg),
-          DetailRow(icon: Icons.place_outlined, text: task.locationLabel),
-          const SizedBox(height: Gaps.sm),
-          DetailRow(icon: Icons.schedule, text: 'Due ${formatDueLabel(task.dueAt, now: now)}'),
-          const SizedBox(height: Gaps.lg),
+          const SizedBox(height: 14),
+          DetailRow(
+            icon: Icons.schedule_rounded,
+            label: 'Due',
+            value: formatDueLabel(task.dueAt, now: now),
+          ),
+          const SizedBox(height: 18),
           Container(
             width: double.infinity,
-            padding: const EdgeInsets.all(Gaps.md),
+            padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-              color: Palette.background,
-              borderRadius: BorderRadius.circular(12),
+              color: Paper.sunken,
+              borderRadius: BorderRadius.circular(14),
             ),
             child: Text(
               task.instructions,
-              style: text.bodySmall?.copyWith(color: Palette.inkMuted, height: 1.5),
+              style: Type.body.copyWith(color: InkRamp.soft, fontSize: 13.5, height: 1.55),
             ),
           ),
-          const SizedBox(height: Gaps.md),
+          const SizedBox(height: 16),
           Text(
-            '${task.id} · revision ${task.revision} · as this device knows it',
-            style: text.labelSmall?.copyWith(color: Palette.inkMuted),
+            '${task.id} · REV ${task.revision} · AS THIS DEVICE KNOWS IT',
+            style: Type.reference.copyWith(fontSize: 10.5, letterSpacing: 0.8),
           ),
         ],
       ),
