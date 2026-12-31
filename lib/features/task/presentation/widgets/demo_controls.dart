@@ -1,119 +1,88 @@
 import 'package:flutter/material.dart';
 
-import '../state/task_controller.dart';
+import '../state/task_cubit.dart';
+import '../state/task_state.dart';
+import '../../../../core/palette.dart';
 import 'section_card.dart';
 
 /// The buttons that stand in for the network and for a manager working in Odoo.
-/// Clearly labelled as demo-only so nobody mistakes them for product features.
+/// Deliberately quieter than the task itself: this is scaffolding, not product.
 class DemoControls extends StatelessWidget {
-  const DemoControls({super.key, required this.controller});
+  const DemoControls({super.key, required this.cubit, required this.state});
 
-  final TaskController controller;
+  final TaskCubit cubit;
+  final TaskState state;
 
   @override
   Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-    final bool online = controller.isOnline;
+    final TextTheme text = Theme.of(context).textTheme;
+    final bool online = state.isOnline;
 
     return SectionCard(
-      color: theme.colorScheme.surfaceContainerLow,
+      color: Palette.demoSurface,
+      borderColor: Palette.demoSurface,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
           Text(
-            'Demo controls',
-            style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            'Not part of the real app. These buttons stand in for the network and '
-            'for a manager editing the task in Odoo.',
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
+            'DEMO CONTROLS',
+            style: text.labelSmall?.copyWith(
+              color: Palette.inkMuted,
+              letterSpacing: 1.1,
+              fontWeight: FontWeight.w600,
             ),
           ),
+          const SizedBox(height: 6),
+          Text(
+            'Stands in for the network and for a manager editing the task in Odoo.',
+            style: text.bodySmall?.copyWith(color: Palette.inkMuted, height: 1.4),
+          ),
+          const SizedBox(height: Gaps.xs),
           SwitchListTile(
             key: const ValueKey('connection-switch'),
             contentPadding: EdgeInsets.zero,
-            title: const Text('Connection'),
-            subtitle: Text(online ? 'Online · 4G' : 'Offline · no signal in the basement'),
+            dense: true,
+            title: Text(
+              'Connection',
+              style: text.bodyMedium?.copyWith(color: Palette.ink, fontWeight: FontWeight.w500),
+            ),
+            subtitle: Text(
+              online ? 'Online · 4G' : 'Offline · no signal in the basement',
+              style: text.bodySmall?.copyWith(color: Palette.inkMuted),
+            ),
             value: online,
+            activeThumbColor: Palette.accent,
             onChanged: (bool value) {
               if (value) {
-                controller.goOnline();
+                cubit.goOnline();
               } else {
-                controller.goOffline();
+                cubit.goOffline();
               }
             },
           ),
-          const SizedBox(height: 4),
-          OutlinedButton.icon(
+          const SizedBox(height: Gaps.xs),
+          OutlinedButton(
             key: const ValueKey('manager-reassign'),
-            onPressed: online ? null : () => controller.managerReassignsInOdoo(),
-            icon: const Icon(Icons.swap_horiz),
-            label: const Text('Manager reassigns in Odoo'),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            online
-                ? 'Turn the connection off first: this button models a manager '
-                    'changing the task while you have no signal.'
-                : 'Moves the task to Mona Sabry in Odoo and bumps its revision. This '
-                    'device will not know until it syncs.',
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// A short trail of what the app did, so a reviewer can follow the state
-/// machine without opening the debugger.
-class ActivityLog extends StatelessWidget {
-  const ActivityLog({super.key, required this.controller});
-
-  final TaskController controller;
-
-  @override
-  Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-    final List<String> lines = controller.activity.reversed.take(6).toList();
-
-    return SectionCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Text(
-            'Activity in this session',
-            style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600),
-          ),
-          const SizedBox(height: 8),
-          for (final String line in lines)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 6),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Text(
-                    '• ',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                  Expanded(
-                    child: Text(
-                      line,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ),
-                ],
+            onPressed: online ? null : () => cubit.managerReassignsInOdoo(),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: Palette.ink,
+              minimumSize: const Size.fromHeight(44),
+              side: const BorderSide(color: Palette.border),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
               ),
             ),
+            child: const Text('Manager reassigns in Odoo'),
+          ),
+          const SizedBox(height: Gaps.sm),
+          Text(
+            online
+                ? 'Turn the connection off first: this models a manager changing the '
+                    'task while you have no signal.'
+                : 'Moves the task to Mona Sabry in Odoo and bumps its revision. This '
+                    'device will not know until it syncs.',
+            style: text.bodySmall?.copyWith(color: Palette.inkMuted, height: 1.4),
+          ),
         ],
       ),
     );
