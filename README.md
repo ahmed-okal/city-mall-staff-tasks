@@ -33,7 +33,7 @@ Flutter 3.35.1 / Dart 3.9.0, with `flutter_bloc` 9.1.2 (Cubit) and `dio` 5.12.0.
 flutter pub get
 flutter run                 # any Android emulator or iOS simulator
 flutter analyze             # no issues
-flutter test                # 4 tests, all passing
+flutter test                # 22 tests, all passing (2 widget, 20 unit)
 ```
 
 Run the test the assessment asks for on its own:
@@ -134,11 +134,22 @@ lib/
           activity_line.dart        one line of that trail
           section_card.dart         the panel every block sits in
 test/
-  support/task_harness.dart     wires the feature like main.dart, with a fixed clock and
+  support/
+    task_harness.dart           wires the feature like main.dart, with a fixed clock and
                                 the in-memory adapter, so tests never touch the network
-  task_conflict_test.dart       the required test
-  task_accept_test.dart         the same flow with no server change
-  retry_idempotency_test.dart   a retried completion is not recorded twice
+    fake_task_repository.dart   a recording fake, for the use case tests
+  task_conflict_test.dart       widget test: the conflict is reported (the brief's test)
+  task_accept_test.dart         widget test: the same flow with no server change
+  unit/
+    complete_task_test.dart     a tap becomes a draft with the right revision and key
+    sync_completion_test.dart   the use case reports what the repository returned
+    keep_completion_as_note_test.dart
+                                the note that survives a conflict
+    task_repository_impl_test.dart
+                                against the Dio adapter: accept, 409 conflict, stale
+                                revision, idempotent retry, note
+    task_cubit_test.dart        the state machine: queued, syncing, synced, conflict,
+                                and both ways out of a conflict
 docs/
   ANSWERS.md                    questions 4 to 8
   images/                       the screenshots above
@@ -197,7 +208,8 @@ returns its current copy so the screen can explain what changed.
 **Why retries are safe.** The draft carries an `idempotencyKey` generated once, on the
 device, at the moment of the tap. The adapter stores applied keys and returns the
 first result for a repeat, so a lost reply and a retry cannot record the work twice.
-`test/retry_idempotency_test.dart` holds that behaviour down.
+`test/unit/task_repository_impl_test.dart` holds that behaviour down, against the real
+Dio client and the fake adapter.
 
 ## Decisions where the brief was open
 
@@ -214,10 +226,3 @@ first result for a repeat, so a lost reply and a retry cannot record the work tw
 - **The note next step is a real call.** "Send my completion as a note" posts to the
   fake API and is asserted in the test, rather than only changing a label, because the
   point of the conflict path is that the work is not lost.
-
-## Before this is submitted
-
-- Run `flutter test` and `flutter run` once on a machine with the SDK installed, and
-  look at the two outcomes on a real screen.
-- Replace the placeholder staff name (Ahmed Okal) in `lib/features/task/data/datasources/sample_task.dart`
-  with a fictional one if the reviewer would rather not see a real name in a demo.
